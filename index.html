@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bishop & Knight Checkmate Trainer</title>
+<meta name="claude:search" content="Interactive bishop and knight checkmate trainer. Practice the K+B+N vs K endgame technique. Click to move pieces and checkmate the lone king, which plays random legal moves. Chess endgame practice tool.">
+<style>
+:root {
+  --bg: #f5f0e8; --surface: #fff; --text: #2c2c2c; --muted: #777;
+  --accent: #4a7c59; --accent-hover: #3d6a4b;
+  --border: #ddd; --light-sq: #f0d9b5; --dark-sq: #b58863;
+  --sel: rgba(255,255,80,0.5); --legal: rgba(0,0,0,0.12);
+  --check: rgba(220,50,50,0.45);
+  --success-bg: #e8f5e9; --success-text: #2e7d32;
+  --fail-bg: #fff3e0; --fail-text: #e65100;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1a1a; --surface: #252525; --text: #e0ddd5; --muted: #999;
+    --accent: #6aad7a; --accent-hover: #7ec48d;
+    --border: #3a3a3a; --light-sq: #9e8b6e; --dark-sq: #6b5a3e;
+    --success-bg: #1b3a1e; --success-text: #81c784;
+    --fail-bg: #3a2a10; --fail-text: #ffb74d;
+  }
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  background: var(--bg); color: var(--text);
+  min-height: 100vh; display: flex; flex-direction: column;
+  align-items: center; padding: 1.5rem 1rem;
+}
+h1 { font-size: 1.4rem; font-weight: 600; margin-bottom: 0.15rem; }
+.subtitle { color: var(--muted); font-size: 0.85rem; margin-bottom: 1rem; }
+.board {
+  display: grid; grid-template-columns: repeat(8, 1fr);
+  width: min(400px, 90vw); height: min(400px, 90vw);
+  border: 2px solid var(--border); border-radius: 4px; overflow: hidden;
+  user-select: none;
+}
+.sq {
+  display: flex; align-items: center; justify-content: center;
+  font-size: min(5vw, 2.6rem); cursor: pointer; position: relative;
+}
+.sq.light { background: var(--light-sq); }
+.sq.dark { background: var(--dark-sq); }
+.sq.selected::after {
+  content: ''; position: absolute; inset: 0; background: var(--sel);
+}
+.sq.legal-move::after {
+  content: ''; position: absolute;
+  width: 30%; height: 30%; border-radius: 50%; background: var(--legal);
+}
+.sq.legal-capture::after {
+  content: ''; position: absolute; inset: 3px;
+  border-radius: 50%; border: 3px solid var(--legal); background: transparent;
+}
+.sq.in-check::before {
+  content: ''; position: absolute; inset: 0;
+  background: var(--check); border-radius: 50%;
+}
+.sq span { position: relative; z-index: 1; pointer-events: none; }
+.info-bar {
+  margin-top: 0.75rem; font-size: 0.9rem; min-height: 1.6em; text-align: center;
+}
+.banner {
+  margin-top: 0.5rem; padding: 0.6rem 1rem; border-radius: 6px;
+  font-weight: 600; font-size: 0.95rem; text-align: center; display: none;
+}
+.banner.success { display: block; background: var(--success-bg); color: var(--success-text); }
+.banner.fail { display: block; background: var(--fail-bg); color: var(--fail-text); }
+.buttons { display: flex; gap: 0.6rem; margin-top: 0.75rem; flex-wrap: wrap; justify-content: center; }
+button {
+  padding: 0.55rem 1.1rem; border-radius: 6px; font-size: 0.85rem;
+  font-weight: 500; cursor: pointer; border: none;
+}
+button:active { transform: scale(0.97); }
+.btn-new { background: var(--accent); color: #fff; }
+.btn-new:hover { background: var(--accent-hover); }
+.btn-fen { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+.stats { font-size: 0.8rem; color: var(--muted); margin-top: 0.75rem; }
+.move-count { font-size: 0.8rem; color: var(--muted); margin-top: 0.3rem; }
+</style>
+</head>
+<body>
+<h1>♗♞ vs ♚</h1>
+<p class="subtitle">Bishop & Knight Checkmate Trainer</p>
+<div class="board" id="board"></div>
+<div class="info-bar" id="info"></div>
+<div class="banner" id="banner"></div>
+<div class="buttons">
+  <button class="btn-new" onclick="newGame()">New Position</button>
+  <button class="btn-fen" id="fenBtn" onclick="copyFen()">Copy FEN</button>
+</div>
+<p class="move-count" id="moveCount"></p>
+<p class="stats" id="stats"></p>
+
+<script>
+const PIECES={K:'♔',B:'♗',N:'♘',k:'♚',b:'♝',n:'♞'};
+let board, strongColor, selected, legalMoves, gameOver, moveNum, flipped;
+let totalGames=0, totalWins=0;
+
+const sq=(r,c)=>r*8+c, rc=i=>[i>>3,i&7], rand=n=>(Math.random()*n)|0;
+const pColor=p=>p?(p===p.toUpperCase()?'w':'b'):null;
+const adj=(a,b)=>{const[ar,ac]=rc(a),[br,bc]=rc(b);return Math.abs(ar-br)<=1&&Math.abs(ac-bc)<=1;};
+
+function getAttacks(piece,from,brd){
+  const[r,c]=rc(from),sqs=[],t=piece.toUpperCase();
+  if(t==='N') for(const[dr,dc]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]){
+    const nr=r+dr,nc=c+dc; if(nr>=0&&nr<8&&nc>=0&&nc<8) sqs.push(sq(nr,nc));
+  }
+  if(t==='B') for(const[dr,dc]of[[-1,-1],[-1,1],[1,-1],[1,1]]){
+    let nr=r+dr,nc=c+dc; while(nr>=0&&nr<8&&nc>=0&&nc<8){
+      sqs.push(sq(nr,nc)); if(brd[sq(nr,nc)])break; nr+=dr;nc+=dc;
+    }
+  }
+  if(t==='K') for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){
+    if(!dr&&!dc)continue; const nr=r+dr,nc=c+dc;
+    if(nr>=0&&nr<8&&nc>=0&&nc<8) sqs.push(sq(nr,nc));
+  }
+  return sqs;
+}
+
+function attacked(square,byColor,brd){
+  for(let i=0;i<64;i++){
+    const p=brd[i]; if(!p||pColor(p)!==byColor)continue;
+    if(getAttacks(p,i,brd).includes(square))return true;
+  } return false;
+}
+
+const findKing=(color,brd)=>brd.indexOf(color==='w'?'K':'k');
+
+function getLegal(from,brd){
+  const piece=brd[from]; if(!piece)return[];
+  const color=pColor(piece), enemy=color==='w'?'b':'w';
+  return getAttacks(piece,from,brd).filter(to=>{
+    if(brd[to]&&pColor(brd[to])===color)return false;
+    const test=[...brd]; test[from]=null; test[to]=piece;
+    const kp=findKing(color,test);
+    return kp>=0&&!attacked(kp,enemy,test);
+  });
+}
+
+function allMoves(color,brd){
+  const m=[];
+  for(let i=0;i<64;i++) if(brd[i]&&pColor(brd[i])===color)
+    for(const to of getLegal(i,brd)) m.push([i,to]);
+  return m;
+}
+
+const inCheck=(color,brd)=>{const k=findKing(color,brd);return k>=0&&attacked(k,color==='w'?'b':'w',brd);};
+const checkmate=(color,brd)=>inCheck(color,brd)&&allMoves(color,brd).length===0;
+const stalemate=(color,brd)=>!inCheck(color,brd)&&allMoves(color,brd).length===0;
+
+function toFen(brd,toMove){
+  let fen='';
+  for(let r=0;r<8;r++){
+    let e=0;
+    for(let c=0;c<8;c++){const p=brd[sq(r,c)];if(p){if(e){fen+=e;e=0;}fen+=p;}else e++;}
+    if(e)fen+=e; if(r<7)fen+='/';
+  } return fen+` ${toMove} - - 0 1`;
+}
+
+function generate(){
+  for(let i=0;i<500;i++){
+    const b=new Array(64).fill(null);
+    const strong=Math.random()<0.5?'w':'b', weak=strong==='w'?'b':'w';
+    const lk=rand(64); b[lk]=weak==='w'?'K':'k';
+    let sk; do{sk=rand(64);}while(sk===lk||adj(sk,lk));
+    b[sk]=strong==='w'?'K':'k';
+    let bp; do{bp=rand(64);}while(b[bp]); b[bp]=strong==='w'?'B':'b';
+    let np; do{np=rand(64);}while(b[np]); b[np]=strong==='w'?'N':'n';
+    if(attacked(lk,strong,b))continue;
+    if(allMoves(weak,b).length===0)continue;
+    return{board:b,strong,bp};
+  } return null;
+}
+
+function newGame(){
+  const pos=generate(); if(!pos)return;
+  board=pos.board; strongColor=pos.strong;
+  flipped=strongColor==='b';
+  selected=null; legalMoves=[]; gameOver=false; moveNum=0;
+  totalGames++;
+  const[br,bc]=rc(pos.bp);
+  const bsq=(br+bc)%2===0?'dark':'light';
+  document.getElementById('info').innerHTML=
+    `You are <strong>${strongColor==='w'?'White':'Black'}</strong> (K+B+N). Bishop on <strong>${bsq}</strong> squares.`;
+  document.getElementById('banner').className='banner';
+  document.getElementById('fenBtn').textContent='Copy FEN';
+  document.getElementById('moveCount').textContent='';
+  render(); updateStats();
+}
+
+function render(){
+  const el=document.getElementById('board'); el.innerHTML='';
+  const weak=strongColor==='w'?'b':'w';
+  const wk=findKing(weak,board);
+  const chk=wk>=0&&inCheck(weak,board);
+  for(let vi=0;vi<64;vi++){
+    const ri=flipped?7-(vi>>3):vi>>3, ci=flipped?7-(vi&7):vi&7;
+    const idx=sq(ri,ci), isL=(ri+ci)%2===0;
+    const d=document.createElement('div');
+    d.className='sq '+(isL?'light':'dark');
+    if(idx===selected) d.classList.add('selected');
+    if(legalMoves.includes(idx)) d.classList.add(board[idx]?'legal-capture':'legal-move');
+    if(chk&&idx===wk) d.classList.add('in-check');
+    if(board[idx]){const s=document.createElement('span');s.textContent=PIECES[board[idx]];d.appendChild(s);}
+    d.addEventListener('click',()=>onClick(idx));
+    el.appendChild(d);
+  }
+}
+
+function onClick(idx){
+  if(gameOver)return;
+  const piece=board[idx];
+  if(piece&&pColor(piece)===strongColor){
+    selected=idx; legalMoves=getLegal(idx,board); render(); return;
+  }
+  if(selected!==null&&legalMoves.includes(idx)){
+    board[idx]=board[selected]; board[selected]=null;
+    selected=null; legalMoves=[]; moveNum++;
+    render();
+    const weak=strongColor==='w'?'b':'w';
+    if(checkmate(weak,board)){endGame(true);return;}
+    if(stalemate(weak,board)){endGame(false);return;}
+    document.getElementById('info').innerHTML='Lone king moving...';
+    setTimeout(computerMove,300);
+    return;
+  }
+  selected=null; legalMoves=[]; render();
+}
+
+function computerMove(){
+  const weak=strongColor==='w'?'b':'w';
+  const moves=allMoves(weak,board);
+  if(!moves.length)return;
+  // prefer center, avoid corners
+  const scored=moves.map(([f,t])=>{
+    const[r,c]=rc(t);
+    return{f,t,score:-(Math.abs(3.5-r)+Math.abs(3.5-c))+Math.random()*1.5};
+  });
+  scored.sort((a,b)=>b.score-a.score);
+  const{f,t}=scored[0];
+  board[t]=board[f]; board[f]=null;
+  document.getElementById('info').innerHTML=
+    `Your move. <span style="color:var(--muted)">Move ${moveNum+1}</span>`;
+  document.getElementById('moveCount').textContent=`Moves so far: ${moveNum}`;
+  render();
+}
+
+function endGame(won){
+  gameOver=true;
+  const b=document.getElementById('banner');
+  if(won){totalWins++;b.className='banner success';b.textContent=`Checkmate in ${moveNum} moves!`;}
+  else{b.className='banner fail';b.textContent='Stalemate — try again!';}
+  render(); updateStats();
+}
+
+function updateStats(){
+  document.getElementById('stats').textContent=
+    totalGames>0?`Games: ${totalGames} · Checkmates: ${totalWins}`:'';
+}
+
+function copyFen(){
+  const fen=toFen(board,strongColor);
+  try{navigator.clipboard.writeText(fen).then(()=>{
+    document.getElementById('fenBtn').textContent='Copied!';
+    setTimeout(()=>document.getElementById('fenBtn').textContent='Copy FEN',1500);
+  });}catch(e){}
+}
+
+newGame();
+</script>
+</body>
+</html>
