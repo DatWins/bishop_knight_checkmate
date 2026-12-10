@@ -47,6 +47,7 @@ button:active{transform:scale(.97)}
 <div class="btns">
   <button class="bn" onclick="newGame()">New Position</button>
   <button class="bf" id="fenBtn" onclick="copyFen()">Copy FEN</button>
+  <button class="bf" onclick="openLichess()">Open in Lichess</button>
 </div>
 <p class="mc" id="mc"></p>
 <p class="stats" id="stats"></p>
@@ -200,8 +201,10 @@ function newGame(){
 }
 function updateStats(){document.getElementById('stats').textContent=
   totalGames>0?`Games: ${totalGames} · Checkmates: ${totalWins}`:'';}
+function currentFen(){return toFen(board,strongColor)}
+function openLichess(){window.open('https://lichess.org/editor/'+currentFen().replace(/ /g,'_'),'_blank')}
 function copyFen(){
-  const fen=toFen(board,strongColor);
+  const fen=currentFen();
   try{navigator.clipboard.writeText(fen).then(()=>{
     document.getElementById('fenBtn').textContent='Copied!';
     setTimeout(()=>document.getElementById('fenBtn').textContent='Copy FEN',1500)})}catch(e){}}
