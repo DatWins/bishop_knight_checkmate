@@ -204,7 +204,7 @@ function updateStats(){document.getElementById('stats').textContent=
   totalGames>0?`Games: ${totalGames} · Checkmates: ${totalWins}`:'';}
 function currentFen(){return toFen(board,strongColor)}
 function openLichess(){window.open('https://lichess.org/editor/'+encodeURI(currentFen()),'_blank')}
-function openChessCom(){window.open('https://www.chess.com/play/computer?fen='+encodeURIComponent(currentFen()),'_blank')}
+function openChessCom(){window.open('https://www.chess.com/practice/custom?fen='+encodeURIComponent(currentFen()),'_blank')}
 function copyFen(){
   const fen=currentFen();
   try{navigator.clipboard.writeText(fen).then(()=>{
