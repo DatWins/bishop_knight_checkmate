@@ -6,35 +6,35 @@
 <title>Bishop & Knight Checkmate Trainer</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:system-ui,-apple-system,sans-serif;background:#302e2b;color:#bababa;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:1rem .5rem}
-h1{font-size:1.3rem;font-weight:600;color:#fff;margin-bottom:.3rem}
-.sub{font-size:.82rem;color:#999;margin-bottom:.7rem}
-.board-wrap{position:relative;width:min(420px,92vw);aspect-ratio:1}
-.board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:100%;height:100%;border-radius:3px;overflow:hidden;box-shadow:0 3px 16px rgba(0,0,0,.5)}
+body{font-family:system-ui,-apple-system,sans-serif;background:#282828;color:#c0c0c0;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:1.2rem .5rem}
+h1{font-size:1.5rem;font-weight:700;color:#e8e8e8;margin-bottom:.3rem;letter-spacing:.02em}
+.sub{font-size:.85rem;color:#888;margin-bottom:.8rem}
+.board-wrap{position:relative;width:min(560px,94vw);aspect-ratio:1}
+.board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:100%;height:100%;border-radius:4px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.6)}
 .sq{position:relative;cursor:pointer;user-select:none;display:flex;align-items:center;justify-content:center}
-.sq.l{background:#f0d9b5}.sq.d{background:#b58863}
-.sq.sel.l{background:#829769}.sq.sel.d{background:#646d40}
+.sq.l{background:#ffffdd}.sq.d{background:#86a666}
+.sq.sel.l{background:#f6f669}.sq.sel.d{background:#baca44}
 .sq.last.l{background:#cdd26a}.sq.last.d{background:#aaa23a}
 .sq.chk{background:radial-gradient(ellipse at center,rgba(255,0,0,.9) 0%,rgba(200,0,0,.5) 30%,rgba(160,0,0,0) 80%)}
 .piece{position:absolute;top:2%;left:2%;width:96%;height:96%;z-index:1;pointer-events:none;image-rendering:optimizeQuality}
 .dot{position:absolute;z-index:2;pointer-events:none;display:none}
-.sq.lm .dot{display:block;top:50%;left:50%;transform:translate(-50%,-50%);width:30%;height:30%;border-radius:50%;background:rgba(0,0,0,.12)}
-.sq.lc .dot{display:block;top:3%;left:3%;width:94%;height:94%;border-radius:50%;border:calc(min(420px,92vw)/8*.12) solid rgba(0,0,0,.12);background:transparent;box-sizing:border-box}
-.coord{position:absolute;font-size:calc(min(420px,92vw)/8*.22);font-weight:700;z-index:3;pointer-events:none;line-height:1}
+.sq.lm .dot{display:block;top:50%;left:50%;transform:translate(-50%,-50%);width:30%;height:30%;border-radius:50%;background:rgba(0,0,0,.14)}
+.sq.lc .dot{display:block;top:3%;left:3%;width:94%;height:94%;border-radius:50%;border:calc(min(560px,94vw)/8*.12) solid rgba(0,0,0,.14);background:transparent;box-sizing:border-box}
+.coord{position:absolute;font-size:calc(min(560px,94vw)/8*.22);font-weight:700;z-index:3;pointer-events:none;line-height:1}
 .coord.rank{top:3%;left:5%}.coord.file{bottom:3%;right:5%}
-.coord.cl{color:#b58863}.coord.cd{color:#f0d9b5}
-.info{margin-top:.7rem;font-size:.9rem;text-align:center;min-height:1.5em}
-.info strong{color:#fff}
-.banner{margin-top:.4rem;padding:.5rem 1rem;border-radius:4px;font-weight:600;font-size:.9rem;text-align:center;display:none}
+.coord.cl{color:#86a666}.coord.cd{color:#ffffdd}
+.info{margin-top:.8rem;font-size:.95rem;text-align:center;min-height:1.5em}
+.info strong{color:#e8e8e8}
+.banner{margin-top:.5rem;padding:.55rem 1.2rem;border-radius:5px;font-weight:600;font-size:.95rem;text-align:center;display:none}
 .banner.ok{display:block;background:#629924;color:#fff}
 .banner.no{display:block;background:#bf811d;color:#fff}
-.btns{display:flex;gap:.5rem;margin-top:.7rem;flex-wrap:wrap;justify-content:center}
-button{padding:.5rem 1rem;border-radius:4px;font-size:.85rem;font-weight:500;cursor:pointer;border:none;transition:background .1s}
+.btns{display:flex;gap:.6rem;margin-top:.8rem;flex-wrap:wrap;justify-content:center}
+button{padding:.55rem 1.1rem;border-radius:5px;font-size:.88rem;font-weight:600;cursor:pointer;border:none;transition:background .15s}
 button:active{transform:scale(.97)}
 .bn{background:#629924;color:#fff}.bn:hover{background:#4e7e1e}
 .bf{background:#4a4a4a;color:#ccc}.bf:hover{background:#555}
-.stats{font-size:.8rem;color:#777;margin-top:.7rem}
-.mc{font-size:.8rem;color:#777;margin-top:.25rem}
+.stats{font-size:.82rem;color:#777;margin-top:.8rem}
+.mc{font-size:.82rem;color:#777;margin-top:.3rem}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
