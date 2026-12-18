@@ -47,8 +47,8 @@ button:active{transform:scale(.97)}
 <div class="btns">
   <button class="bn" onclick="newGame()">New Position</button>
   <button class="bf" id="fenBtn" onclick="copyFen()">Copy FEN</button>
-  <button class="bf" onclick="openLichess()">Open in Lichess</button>
-  <button class="bf" onclick="openChessCom()">Open in Chess.com</button>
+  <button class="bf" onclick="openLichess()">Lichess Editor</button>
+  <button class="bf" onclick="openChessCom()">Play on Chess.com</button>
 </div>
 <p class="mc" id="mc"></p>
 <p class="stats" id="stats"></p>
@@ -203,8 +203,8 @@ function newGame(){
 function updateStats(){document.getElementById('stats').textContent=
   totalGames>0?`Games: ${totalGames} · Checkmates: ${totalWins}`:'';}
 function currentFen(){return toFen(board,strongColor)}
-function openLichess(){window.open('https://lichess.org/analysis/'+currentFen().replace(/ /g,'_')+'?color='+strongColor,'_blank')}
-function openChessCom(){window.open('https://www.chess.com/analysis?fen='+encodeURIComponent(currentFen()),'_blank')}
+function openLichess(){window.open('https://lichess.org/editor/'+encodeURI(currentFen()),'_blank')}
+function openChessCom(){window.open('https://www.chess.com/play/computer?fen='+encodeURIComponent(currentFen()),'_blank')}
 function copyFen(){
   const fen=currentFen();
   try{navigator.clipboard.writeText(fen).then(()=>{
